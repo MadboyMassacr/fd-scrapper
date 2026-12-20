@@ -1,4 +1,4 @@
-# 🏦 YIL FD tracker
+# YIL FD tracker
 
 A single-page dashboard that scrapes official Indian bank portals and PDFs for their active Fixed Deposit (FD) interest rates, adhering to the Government of India / RBI daily disclosure mandate.
 
@@ -6,7 +6,7 @@ Tracks **General Public Callable** FD rates across **12 Indian banks** (**5 Publ
 
 ---
 
-## 🏛️ Supported Banks
+## Supported Banks
 
 ### Public Sector Banks *(Short Period + Long Period 1 Year+)*
 - **State Bank of India (`SBI`)** — `backend/sbi_service.py`
@@ -26,7 +26,7 @@ Tracks **General Public Callable** FD rates across **12 Indian banks** (**5 Publ
 
 ---
 
-## 🚀 Features
+## Features
 
 - **Original Bank Classifications**: Preserves each bank's exact published deposit brackets (retail `< ₹3 Cr` through bulk tiers up to `₹2000 Cr+`) across HTML tables and PDF rate sheets.
 - **Bank Sector & Bank Filters**: Toggle between **All**, **Public Banks**, and **Private Banks** (automatically switches to Long Period view for Private Banks), or filter by an individual bank.
@@ -37,7 +37,7 @@ Tracks **General Public Callable** FD rates across **12 Indian banks** (**5 Publ
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
 FD-Scraper/
@@ -65,7 +65,7 @@ FD-Scraper/
 
 ---
 
-## 🏃 Quick Start
+## Quick Start
 
 Install dependencies and run the server locally:
 
@@ -75,7 +75,7 @@ python run.py
 ```
 
 Then open your browser at:
-👉 **[http://localhost:8000](http://localhost:8000)**
+**[http://localhost:8000](http://localhost:8000)**
 
 ---
 
