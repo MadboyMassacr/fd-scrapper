@@ -1,4 +1,5 @@
 import re
+import time
 import zlib
 import logging
 from collections import defaultdict
@@ -17,7 +18,7 @@ USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
 )
 UBI_RETAIL_URL = "https://www.unionbankofindia.bank.in/en/details/rate-of-interest"
-UBI_DEFAULT_BULK_PDF_URL = "https://www.unionbankofindia.bank.in/pdf/interest-rates-for-bulk-deposit.pdf"
+UBI_DEFAULT_BULK_PDF_URL = "https://www.unionbankofindia.bank.in/bulkdepositfiles/interest-rates-for-bulk-deposit.pdf"
 
 UBI_BULK_CATEGORIES = [
     "3 Cr to 10 Cr",
@@ -84,17 +85,8 @@ def _build_pdf_cmap(streams: list[bytes]) -> dict[str, str]:
     return cmap
 
 
-def _parse_ubi_bulk_pdf(pdf_bytes: bytes) -> List[Dict[str, Any]]:
-    """
-    Parse Union Bank of India's bulk deposit PDF (Callable Deposit table)
-    and return shortest-period (7-14 Days) and 1-year (1 Year) rates across all 6 bulk slabs.
-    """
-    streams = re.findall(b"stream[\r\n]+(.*?)[\r\n]+endstream", pdf_bytes, re.DOTALL)
-    cmap = _build_pdf_cmap(streams)
-    if not cmap:
-        logger.warning("No ToUnicode CMap found in UBI bulk PDF.")
-        return []
-
+def _extract_pdf_rows_plain(streams: list[bytes]) -> dict[float, list[tuple[float, str]]]:
+    """Extract positioned text rows from plain-text PDF streams (Tj / TJ)."""
     rows_by_y: dict[float, list[tuple[float, str]]] = defaultdict(list)
     for s in streams:
         try:
@@ -103,34 +95,79 @@ def _parse_ubi_bulk_pdf(pdf_bytes: bytes) -> List[Dict[str, Any]]:
             continue
         if "BT" not in dec or "Tm" not in dec:
             continue
-
         for block in re.findall(r"BT\s*(.*?)\s*ET", dec, re.DOTALL):
             tm = re.search(r"([\d\.]+)\s+([\d\.]+)\s+Tm", block)
             if not tm:
                 continue
             x, y = float(tm.group(1)), float(tm.group(2))
-            hxs = re.findall(r"<([0-9A-Fa-f]+)>", block)
-            txt = "".join(
-                cmap.get(hx[k : k + 4].upper(), "")
-                for hx in hxs
-                for k in range(0, len(hx), 4)
-            ).strip()
+            parts = re.findall(r"\((.*?)\)", block)
+            txt = "".join(parts).strip()
             if txt:
                 rows_by_y[round(y, 0)].append((x, txt))
+    return rows_by_y
 
-    # Callable Deposit section appears above Notice Period Deposit (Y < 450)
+
+def _parse_ubi_bulk_pdf(pdf_bytes: bytes) -> List[Dict[str, Any]]:
+    """
+    Parse Union Bank of India's bulk deposit PDF (Callable Deposit table)
+    and return shortest-period (7-14 Days) and 1-year (1 Year) rates across all 6 bulk slabs.
+    Supports both plain-text PDFs and CIDFont ToUnicode CMap PDFs.
+    """
+    streams = re.findall(b"stream[\r\n]+(.*?)[\r\n]+endstream", pdf_bytes, re.DOTALL)
+    cmap = _build_pdf_cmap(streams)
+
+    # Prefer plain-text extraction if no CMap or if plain-text rows contain Callable Deposit
+    plain_rows = _extract_pdf_rows_plain(streams)
+    use_plain = len(plain_rows) > 0 and not cmap
+
+    if use_plain:
+        rows_by_y = plain_rows
+        # Plain-text PDF has Y increasing upward (Callable Deposit at top ~719, Notice Period at ~472)
+        sorted_ys = sorted(rows_by_y.keys(), reverse=True)
+        tenor_x_cutoff = 150
+    elif cmap:
+        rows_by_y = defaultdict(list)
+        for s in streams:
+            try:
+                dec = zlib.decompress(s).decode("latin1", errors="ignore")
+            except Exception:
+                continue
+            if "BT" not in dec or "Tm" not in dec:
+                continue
+            for block in re.findall(r"BT\s*(.*?)\s*ET", dec, re.DOTALL):
+                tm = re.search(r"([\d\.]+)\s+([\d\.]+)\s+Tm", block)
+                if not tm:
+                    continue
+                x, y = float(tm.group(1)), float(tm.group(2))
+                hxs = re.findall(r"<([0-9A-Fa-f]+)>", block)
+                txt = "".join(
+                    cmap.get(hx[k : k + 4].upper(), "")
+                    for hx in hxs
+                    for k in range(0, len(hx), 4)
+                ).strip()
+                if txt:
+                    rows_by_y[round(y, 0)].append((x, txt))
+        # CMap PDF has top-down Y (Callable Deposit at ~154, Notice Period at ~464)
+        sorted_ys = sorted(y for y in rows_by_y.keys() if y < 450)
+        tenor_x_cutoff = 200
+    else:
+        logger.warning("Neither plain text nor ToUnicode CMap found in UBI bulk PDF.")
+        return []
+
     rates: List[Dict[str, Any]] = []
     found_short = False
     found_1yr = False
 
-    for y in sorted(rows_by_y.keys()):
-        if y >= 450:
-            continue
+    for y in sorted_ys:
         cols = sorted(rows_by_y[y], key=lambda c: c[0])
-        tenor_parts = [txt for x, txt in cols if x < 200]
+        full_line = " ".join(txt for _, txt in cols).lower()
+        if use_plain and "notice period" in full_line:
+            break
+
+        tenor_parts = [txt for x, txt in cols if x < tenor_x_cutoff]
         if not tenor_parts:
             continue
-        tenor_label = " ".join(tenor_parts).strip()
+        tenor_label = " ".join(tenor_parts).replace(" - ", "-").strip()
         t_low = tenor_label.lower()
 
         is_short = "7-14" in t_low or ("7" in t_low and "14" in t_low and "day" in t_low)
@@ -142,10 +179,10 @@ def _parse_ubi_bulk_pdf(pdf_bytes: bytes) -> List[Dict[str, Any]]:
         if is_1yr and found_1yr:
             continue
 
-        # Merge split fragments like '6.' + '35' within the rate columns (x >= 200)
+        # Merge split fragments like '6.' + '35' within the rate columns
         rate_tokens: list[tuple[float, str]] = []
         for x, txt in cols:
-            if x < 200:
+            if x < tenor_x_cutoff:
                 continue
             if rate_tokens and (x - rate_tokens[-1][0] < 20) and rate_tokens[-1][1].endswith("."):
                 prev_x, prev_txt = rate_tokens[-1]
@@ -162,11 +199,12 @@ def _parse_ubi_bulk_pdf(pdf_bytes: bytes) -> List[Dict[str, Any]]:
             )
             continue
 
-        min_d, max_d = parse_tenure_days(tenor_label)
+        clean_label = "7-14 Days" if is_short else "1 Year"
+        min_d, max_d = parse_tenure_days(clean_label)
         for idx, cat in enumerate(UBI_BULK_CATEGORIES):
             rates.append({
                 "category": cat,
-                "tenure_label": tenor_label,
+                "tenure_label": clean_label,
                 "tenure_min_days": min_d,
                 "tenure_max_days": max_d,
                 "general_rate": col_values[idx],
@@ -188,9 +226,14 @@ def scrape_ubi_all_categories() -> List[Dict[str, Any]]:
       Above 50 Cr to 100 Cr, Above 100 Cr to 500 Cr, Above 500 Cr (Bulk Deposit PDF)
     """
     logger.info("Scraping Union Bank of India rates from %s", UBI_RETAIL_URL)
-    headers = {"User-Agent": USER_AGENT}
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+    }
     rates: List[Dict[str, Any]] = []
     bulk_pdf_url = UBI_DEFAULT_BULK_PDF_URL
+    cache_bust = f"?_t={int(time.time())}"
 
     # 1. Under 3 Cr from HTML table + discover bulk PDF link
     try:
@@ -244,8 +287,9 @@ def scrape_ubi_all_categories() -> List[Dict[str, Any]]:
 
     # 2. Bulk Deposit PDF (3 Cr & Above)
     try:
-        logger.info("Downloading UBI bulk deposit PDF from %s", bulk_pdf_url)
-        pdf_resp = requests.get(bulk_pdf_url, headers=headers, timeout=25)
+        pdf_fetch_url = f"{bulk_pdf_url}{cache_bust}" if "?" not in bulk_pdf_url else f"{bulk_pdf_url}&_t={int(time.time())}"
+        logger.info("Downloading UBI bulk deposit PDF from %s", pdf_fetch_url)
+        pdf_resp = requests.get(pdf_fetch_url, headers=headers, timeout=25)
         pdf_resp.raise_for_status()
         bulk_rates = _parse_ubi_bulk_pdf(pdf_resp.content)
         rates.extend(bulk_rates)

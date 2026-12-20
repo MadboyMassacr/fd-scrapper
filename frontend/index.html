@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FD Rate Tracker — SBI, BoB, Union Bank, PNB &amp; Indian Bank</title>
+  <title>YIL FD tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
@@ -18,35 +20,40 @@
     }
   </script>
 </head>
+
 <body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans">
 
   <!-- Header -->
-  <header class="bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-lg sticky top-0 z-50">
+  <header class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white border-b border-slate-800 shadow-md sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div class="flex items-center space-x-3">
-          <div class="bg-blue-600/30 p-2.5 rounded-xl border border-blue-400/30 flex items-center justify-center shadow-inner">
+          <div
+            class="bg-indigo-950/80 p-2.5 rounded-xl border border-indigo-700/40 flex items-center justify-center">
             <span class="text-2xl">🏦</span>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">FD Rate Tracker</h1>
-              <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Daily Rates
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">YIL FD tracker</h1>
+              <span
+                class="bg-emerald-950/70 text-emerald-300 border border-emerald-700/40 text-xs px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Live Daily Rates
               </span>
             </div>
-            <p class="text-xs sm:text-sm text-blue-200 mt-0.5">SBI, BoB, Union Bank, PNB &amp; Indian Bank • Split View: Short Period &amp; Long Period (1 Year+)</p>
           </div>
         </div>
 
         <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
           <div class="text-right hidden sm:block">
-            <p class="text-xs text-blue-300 font-medium">Last scraped from bank portals:</p>
-            <p id="headerLastUpdated" class="text-xs font-semibold text-white">Loading...</p>
+            <p class="text-xs text-slate-400 font-medium">Last scraped from bank portals:</p>
+            <p id="headerLastUpdated" class="text-xs font-semibold text-slate-100">Loading...</p>
           </div>
-          <button id="refreshBtn" onclick="triggerScrape()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-md hover:shadow-blue-500/25">
+          <button id="refreshBtn" onclick="triggerScrape()"
+            class="inline-flex items-center gap-2 bg-indigo-700 hover:bg-indigo-600 active:bg-indigo-800 border border-indigo-600/50 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-sm">
             <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+              </path>
             </svg>
             <span id="refreshText">Scrape All Banks</span>
           </button>
@@ -58,18 +65,37 @@
   <!-- Main Content -->
   <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-    <!-- Filter Bar: Bank + Category Filters -->
+    <!-- Filter Bar: Bank Type + Bank + Range + Tenure Toggle -->
     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Bank:</span>
-          <div class="flex gap-1.5" id="bankButtonsContainer"></div>
+      <div
+        class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Bank Sector:</span>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1" role="tablist" aria-label="Bank sector toggle">
+            <button id="sectorAllBtn" onclick="setBankType('all')" type="button"
+              class="px-3.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-700 text-white shadow-sm">
+              All
+            </button>
+            <button id="sectorPublicBtn" onclick="setBankType('public')" type="button"
+              class="px-3.5 py-1 rounded-lg text-xs font-semibold transition text-slate-700 hover:text-slate-900">
+              Public Banks
+            </button>
+            <button id="sectorPrivateBtn" onclick="setBankType('private')" type="button"
+              class="px-3.5 py-1 rounded-lg text-xs font-semibold transition text-slate-700 hover:text-slate-900">
+              Private Banks
+            </button>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <input type="text" id="searchInput" placeholder="Search category, bank or tenure..." oninput="renderTables()"
-            class="w-full sm:w-64 pl-3 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 bg-slate-50">
+            class="w-full sm:w-64 pl-3 pr-3 py-1.5 text-xs border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-400 bg-stone-50">
         </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap border-b border-slate-100 pb-3">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Select Bank:</span>
+        <div class="flex flex-wrap gap-1.5" id="bankButtonsContainer"></div>
       </div>
 
       <!-- Deposit Range Dropdowns (Min & Max) -->
@@ -80,7 +106,7 @@
           <div class="flex items-center gap-2">
             <label for="minAmountSelect" class="text-xs font-medium text-slate-600">Min</label>
             <select id="minAmountSelect" onchange="onRangeChange()"
-              class="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+              class="text-xs font-semibold text-slate-800 bg-stone-50 border border-stone-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-400">
               <option value="0">₹0 Cr (Any)</option>
               <option value="3">₹3 Cr</option>
               <option value="4">₹4 Cr</option>
@@ -106,7 +132,7 @@
           <div class="flex items-center gap-2">
             <label for="maxAmountSelect" class="text-xs font-medium text-slate-600">Max</label>
             <select id="maxAmountSelect" onchange="onRangeChange()"
-              class="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+              class="text-xs font-semibold text-slate-800 bg-stone-50 border border-stone-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-400">
               <option value="Infinity">No Limit</option>
               <option value="3">₹3 Cr</option>
               <option value="4">₹4 Cr</option>
@@ -127,23 +153,47 @@
             </select>
           </div>
 
-          <button id="resetRangeBtn" onclick="resetRange()" class="hidden text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition">
+          <button id="resetRangeBtn" onclick="resetRange()"
+            class="hidden text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition">
             Reset
           </button>
         </div>
 
-        <span id="rateCountBadge" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md self-start sm:self-auto">Loading...</span>
+        <span id="rateCountBadge"
+          class="text-xs font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200/70 px-2.5 py-1 rounded-md self-start sm:self-auto">Loading...</span>
+      </div>
+
+      <!-- Tenure Period Toggle (Only one table visible at a time) -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 pt-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Tenure View:</span>
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl gap-1" role="tablist" aria-label="Tenure period toggle">
+            <button id="toggleShortBtn" onclick="setTenureView('short')" type="button"
+              class="px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-indigo-700 text-white shadow-sm">
+              <span>Short Period FD (1–7 / 45 Days)</span>
+              <span id="shortToggleCount" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white">0</span>
+            </button>
+            <button id="toggleLongBtn" onclick="setTenureView('long')" type="button"
+              class="px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-700 hover:text-slate-900">
+              <span>Long Period FD (1 Year &amp; Above)</span>
+              <span id="longToggleCount"
+                class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700">0</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Split View: Two Tables (Short Period FD vs Long Period FD) -->
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+    <!-- Single Active Table Container -->
+    <div>
 
       <!-- Table 1: Short Period FD (1-7 / Shortest Days) -->
-      <section class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-white flex justify-between items-center">
+      <section id="shortSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div
+          class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-indigo-50/50 to-white flex justify-between items-center">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+            <div
+              class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/70 flex items-center justify-center font-bold text-sm">
               ⏱️
             </div>
             <div>
@@ -151,13 +201,15 @@
               <p class="text-xs text-slate-500 mt-0.5">Shortest tenure bucket (1–7 / 7–45 days)</p>
             </div>
           </div>
-          <span id="shortCountBadge" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-full">0 Rates</span>
+          <span id="shortCountBadge" class="bg-indigo-50 text-indigo-800 border border-indigo-200/70 text-xs font-bold px-2.5 py-1 rounded-full">0
+            Rates</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <tr
+                class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                 <th class="py-3.5 px-4">Bank</th>
                 <th class="py-3.5 px-4">Deposit Category</th>
                 <th class="py-3.5 px-4">Tenure</th>
@@ -174,10 +226,13 @@
       </section>
 
       <!-- Table 2: Long Period FD (1 Year & Above) -->
-      <section class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-emerald-100 bg-gradient-to-r from-emerald-50/80 to-white flex justify-between items-center">
+      <section id="longSection"
+        class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div
+          class="px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50/50 to-white flex justify-between items-center">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
+            <div
+              class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/70 flex items-center justify-center font-bold text-sm">
               📈
             </div>
             <div>
@@ -185,13 +240,15 @@
               <p class="text-xs text-slate-500 mt-0.5">1 year and above tenure bucket</p>
             </div>
           </div>
-          <span id="longCountBadge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">0 Rates</span>
+          <span id="longCountBadge" class="bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-xs font-bold px-2.5 py-1 rounded-full">0
+            Rates</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
+              <tr
+                class="bg-slate-100/70 border-b border-slate-200 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                 <th class="py-3.5 px-4">Bank</th>
                 <th class="py-3.5 px-4">Deposit Category</th>
                 <th class="py-3.5 px-4">Tenure</th>
@@ -210,50 +267,94 @@
     </div>
 
     <!-- Compliance and Sources -->
-    <div class="bg-blue-50 border border-blue-200/70 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div
+      class="bg-white border border-stone-200 rounded-2xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
       <div class="flex items-start gap-3">
-        <div class="p-2 bg-blue-100 rounded-lg text-blue-700 mt-0.5">
+        <div class="p-2 bg-stone-100 rounded-lg text-slate-600 mt-0.5">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
           </svg>
         </div>
         <div>
-          <h4 class="text-sm font-bold text-blue-900">Official Banking Disclosure Compliance</h4>
-          <p class="text-xs text-blue-800 mt-0.5">
-            Each bank's original deposit amount slabs are preserved as published on official State Bank of India, Bank of Baroda &amp; Union Bank of India portals.
+          <h4 class="text-sm font-bold text-slate-900">Official Banking Disclosure Compliance</h4>
+          <p class="text-xs text-slate-600 mt-0.5">
+            Each bank's original deposit amount slabs are preserved as published on official State Bank of India, Bank
+            of Baroda &amp; Union Bank of India portals.
           </p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <a href="https://sbi.co.in/web/interest-rates/deposit-rates/retail-domestic-term-deposits" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://sbi.co.in/web/interest-rates/deposit-rates/retail-domestic-term-deposits" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           SBI Retail
         </a>
-        <a href="https://sbi.co.in/web/interest-rates/deposit-rates/domestic-bulk-term-deposits" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://sbi.co.in/web/interest-rates/deposit-rates/domestic-bulk-term-deposits" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           SBI Bulk
         </a>
-        <a href="https://www.bankofbaroda.in/interest-rate-and-service-charges/deposits-interest-rates/fixed-deposits-callable-and-non-callable-upto-ten-crores" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://www.bankofbaroda.in/interest-rate-and-service-charges/deposits-interest-rates/fixed-deposits-callable-and-non-callable-upto-ten-crores"
+          target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           BoB Up to 10 Cr
         </a>
-        <a href="https://www.bankofbaroda.in/interest-rate-and-service-charges/deposits-interest-rates/fixed-deposits-callable-and-non-callable-above-ten-crores" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://www.bankofbaroda.in/interest-rate-and-service-charges/deposits-interest-rates/fixed-deposits-callable-and-non-callable-above-ten-crores"
+          target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           BoB Above 10 Cr
         </a>
-        <a href="https://www.unionbankofindia.bank.in/en/details/rate-of-interest" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://www.unionbankofindia.bank.in/en/details/rate-of-interest" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           UBI Retail
         </a>
-        <a href="https://www.unionbankofindia.bank.in/pdf/interest-rates-for-bulk-deposit.pdf" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://www.unionbankofindia.bank.in/bulkdepositfiles/interest-rates-for-bulk-deposit.pdf"
+          target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           UBI Bulk PDF
         </a>
-        <a href="https://pnb.bank.in/interest-rates-deposit.html" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://pnb.bank.in/interest-rates-deposit.html" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           PNB Retail
         </a>
-        <a href="https://pnb.bank.in/interest-rates-bulk-deposit.html" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://pnb.bank.in/interest-rates-bulk-deposit.html" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           PNB Bulk
         </a>
-        <a href="https://indianbank.bank.in/en/deposit-rates" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://indianbank.bank.in/en/deposit-rates" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           Indian Bank Retail
         </a>
-        <a href="https://indianbank.bank.in/en/interest-rates-for-deposits-of-above-rs.5.00crore" target="_blank" class="text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-100/50 px-3 py-1.5 rounded-lg transition">
+        <a href="https://indianbank.bank.in/en/interest-rates-for-deposits-of-above-rs.5.00crore" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
           Indian Bank Bulk
+        </a>
+        <a href="https://www.hdfc.bank.in/fixed-deposit/fd-interest-rate" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          HDFC Bank
+        </a>
+        <a href="https://www.icici.bank.in/personal-banking/deposits/fixed-deposit/fd-interest-rates" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          ICICI Bank
+        </a>
+        <a href="https://www.kotak.bank.in/en/personal-banking/deposits/fixed-deposit/fixed-deposit-interest-rate.html" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          Kotak Bank
+        </a>
+        <a href="https://www.indusind.bank.in/in/en/personal/fixed-deposit-interest-rate.html" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          IndusInd Bank
+        </a>
+        <a href="https://www.idbi.bank.in/interest-rates.aspx" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          IDBI Bank
+        </a>
+        <a href="https://www.yes.bank.in/rates-and-charges" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          Yes Bank
+        </a>
+        <a href="https://www.idfcfirst.bank.in/interest-rate" target="_blank"
+          class="text-xs font-semibold text-slate-700 bg-stone-50 border border-stone-200 hover:bg-stone-100 px-3 py-1.5 rounded-lg transition">
+          IDFC FIRST Bank
         </a>
       </div>
     </div>
@@ -270,16 +371,80 @@
 
   <script>
     const BANKS = [
-      { code: "All", name: "All Banks" },
-      { code: "SBI", name: "State Bank of India" },
-      { code: "BOB", name: "Bank of Baroda" },
-      { code: "UBI", name: "Union Bank of India" },
-      { code: "PNB", name: "Punjab National Bank" },
-      { code: "INDB", name: "Indian Bank" }
+      { code: "All", name: "All Banks", type: "all" },
+      { code: "SBI", name: "State Bank of India", type: "public" },
+      { code: "BOB", name: "Bank of Baroda", type: "public" },
+      { code: "UBI", name: "Union Bank of India", type: "public" },
+      { code: "PNB", name: "Punjab National Bank", type: "public" },
+      { code: "INDB", name: "Indian Bank", type: "public" },
+      { code: "HDFC", name: "HDFC Bank", type: "private" },
+      { code: "ICICI", name: "ICICI Bank", type: "private" },
+      { code: "KOTAK", name: "Kotak Mahindra Bank", type: "private" },
+      { code: "INDUSIND", name: "IndusInd Bank", type: "private" },
+      { code: "IDBI", name: "IDBI Bank", type: "private" },
+      { code: "YES", name: "Yes Bank", type: "private" },
+      { code: "IDFC", name: "IDFC FIRST Bank", type: "private" }
     ];
 
     let allRates = [];
+    let activeBankType = "all";
     let activeBank = "All";
+    let activeTenureView = "short";
+
+    function setBankType(sector) {
+      activeBankType = sector;
+      activeBank = "All";
+
+      const btnMap = {
+        all: document.getElementById('sectorAllBtn'),
+        public: document.getElementById('sectorPublicBtn'),
+        private: document.getElementById('sectorPrivateBtn')
+      };
+      for (const [key, btn] of Object.entries(btnMap)) {
+        if (key === sector) {
+          btn.className = "px-3.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-700 text-white shadow-sm";
+        } else {
+          btn.className = "px-3.5 py-1 rounded-lg text-xs font-semibold transition text-slate-700 hover:text-slate-900";
+        }
+      }
+
+      const shortBtn = document.getElementById('toggleShortBtn');
+      const isPrivate = sector === "private";
+      shortBtn.classList.toggle('hidden', isPrivate);
+      if (isPrivate) {
+        setTenureView("long");
+      }
+
+      renderFilterButtons();
+      renderTables();
+    }
+
+    function setTenureView(view) {
+      activeTenureView = view;
+      const isShort = view === "short";
+      document.getElementById('shortSection').classList.toggle('hidden', !isShort);
+      document.getElementById('longSection').classList.toggle('hidden', isShort);
+
+      const shortBtn = document.getElementById('toggleShortBtn');
+      const longBtn = document.getElementById('toggleLongBtn');
+      const shortBadge = document.getElementById('shortToggleCount');
+      const longBadge = document.getElementById('longToggleCount');
+
+      if (isShort) {
+        shortBtn.className = "px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-indigo-700 text-white shadow-sm";
+        shortBadge.className = "px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white";
+        longBtn.className = "px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-700 hover:text-slate-900";
+        longBadge.className = "px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700";
+      } else {
+        longBtn.className = "px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 bg-emerald-700 text-white shadow-sm";
+        longBadge.className = "px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white";
+        shortBtn.className = "px-4 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-2 text-slate-700 hover:text-slate-900";
+        shortBadge.className = "px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700";
+      }
+      if (activeBankType === "private") {
+        shortBtn.classList.add('hidden');
+      }
+    }
 
     function parseCategoryRange(category) {
       const nums = (category.match(/\d+(?:\.\d+)?/g) || []).map(Number);
@@ -287,7 +452,7 @@
       if (low.includes("under") || low.includes("below") || low.includes("less than")) {
         return { min: 0, max: nums[0] ?? Infinity };
       }
-      if (nums.length === 1 && (low.includes("above") || low.includes("& above"))) {
+      if (nums.length === 1 && (low.includes("above") || low.includes("& above") || low.includes("more than"))) {
         return { min: nums[0], max: Infinity };
       }
       if (nums.length >= 2) {
@@ -307,10 +472,15 @@
 
     function renderFilterButtons() {
       const bContainer = document.getElementById('bankButtonsContainer');
-      bContainer.innerHTML = BANKS.map(b => {
+      const visibleBanks = BANKS.filter(b => b.code === "All" || activeBankType === "all" || b.type === activeBankType);
+      if (visibleBanks.length === 1 && activeBankType === "private") {
+        bContainer.innerHTML = `<span class="text-xs text-slate-400 italic">No private banks added yet</span>`;
+        return;
+      }
+      bContainer.innerHTML = visibleBanks.map(b => {
         const isActive = b.code === activeBank;
         const btnClass = isActive
-          ? "bg-blue-600 text-white font-semibold shadow-sm"
+          ? "bg-indigo-700 text-white font-semibold shadow-sm"
           : "bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium";
         return `
           <button onclick="selectBank('${b.code}')" class="px-3 py-1.5 rounded-lg text-xs transition ${btnClass}">
@@ -382,13 +552,20 @@
 
       return rows.map(r => {
         const bankBadgeStyles = {
-          SBI: "text-blue-800 bg-blue-50 border-blue-200",
-          BOB: "text-orange-800 bg-orange-50 border-orange-200",
-          UBI: "text-rose-800 bg-rose-50 border-rose-200",
-          PNB: "text-amber-800 bg-amber-50 border-amber-200",
-          INDB: "text-teal-800 bg-teal-50 border-teal-200"
+          SBI: "text-sky-900 bg-sky-50 border-sky-200/90",
+          BOB: "text-orange-900 bg-orange-50 border-orange-200/90",
+          UBI: "text-red-900 bg-red-50 border-red-200/90",
+          PNB: "text-amber-900 bg-amber-50 border-amber-200/90",
+          INDB: "text-cyan-900 bg-cyan-50 border-cyan-200/90",
+          HDFC: "text-indigo-900 bg-indigo-50 border-indigo-200/90",
+          ICICI: "text-rose-900 bg-rose-50 border-rose-200/90",
+          KOTAK: "text-fuchsia-900 bg-fuchsia-50 border-fuchsia-200/90",
+          INDUSIND: "text-yellow-900 bg-yellow-50 border-yellow-200/90",
+          IDBI: "text-emerald-900 bg-emerald-50 border-emerald-200/90",
+          YES: "text-blue-900 bg-blue-50 border-blue-200/90",
+          IDFC: "text-purple-900 bg-purple-50 border-purple-200/90"
         };
-        const badgeStyle = bankBadgeStyles[r.bank_short_name] || "text-slate-800 bg-slate-50 border-slate-200";
+        const badgeStyle = bankBadgeStyles[r.bank_short_name] || "text-slate-800 bg-slate-100 border-slate-200";
         const bankBadge = `<span class="inline-flex items-center font-bold border px-2 py-0.5 rounded text-xs ${badgeStyle}">${r.bank_short_name}</span>`;
 
         const isTop = r.general_rate === maxRate;
@@ -413,7 +590,7 @@
               <span class="text-base font-extrabold ${rateColor}">
                 ${r.general_rate.toFixed(2)}%
               </span>
-              ${isTop ? `<span class="ml-1.5 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-${accentColor}-100 text-${accentColor}-800">TOP</span>` : ''}
+              ${isTop ? `<span class="ml-1.5 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${accentColor === 'indigo' ? 'bg-indigo-50 text-indigo-800 border border-indigo-200/70' : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'}">TOP</span>` : ''}
             </td>
           </tr>
         `;
@@ -427,22 +604,27 @@
       const maxVal = maxRaw === 'Infinity' ? Infinity : Number(maxRaw);
 
       const filtered = allRates.filter(r => {
+        const bankType = (r.bank_type || 'public').toLowerCase();
+        const matchType = (activeBankType === "all") || (bankType === activeBankType);
         const matchBank = (activeBank === "All") || (r.bank_short_name === activeBank);
         const matchRange = matchesDepositRange(r.category, minVal, maxVal);
         const matchSearch = r.tenure_label.toLowerCase().includes(search) ||
-                            r.category.toLowerCase().includes(search) ||
-                            r.bank_name.toLowerCase().includes(search) ||
-                            r.bank_short_name.toLowerCase().includes(search);
-        return matchBank && matchRange && matchSearch;
+          r.category.toLowerCase().includes(search) ||
+          r.bank_name.toLowerCase().includes(search) ||
+          r.bank_short_name.toLowerCase().includes(search);
+        return matchType && matchBank && matchRange && matchSearch;
       });
 
-      // Split into Short Period (< 365 days) and Long Period (>= 365 days)
-      const shortRates = filtered.filter(r => r.tenure_min_days < 365);
-      const longRates = filtered.filter(r => r.tenure_min_days >= 365);
+      // Split into Short Period (< 365 days) and Long Period (>= 365 days), always sorted highest to lowest rate
+      const byRateDesc = (a, b) => (b.general_rate ?? 0) - (a.general_rate ?? 0);
+      const shortRates = filtered.filter(r => r.tenure_min_days < 365).sort(byRateDesc);
+      const longRates = filtered.filter(r => r.tenure_min_days >= 365).sort(byRateDesc);
 
       document.getElementById('rateCountBadge').textContent = `${filtered.length} Total Rates`;
       document.getElementById('shortCountBadge').textContent = `${shortRates.length} Rates`;
       document.getElementById('longCountBadge').textContent = `${longRates.length} Rates`;
+      document.getElementById('shortToggleCount').textContent = shortRates.length;
+      document.getElementById('longToggleCount').textContent = longRates.length;
 
       const maxShort = shortRates.length ? Math.max(...shortRates.map(r => r.general_rate)) : 0;
       const maxLong = longRates.length ? Math.max(...longRates.map(r => r.general_rate)) : 0;
@@ -488,4 +670,5 @@
     loadData();
   </script>
 </body>
+
 </html>
