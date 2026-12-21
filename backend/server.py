@@ -1,11 +1,16 @@
 import json
 import os
+import socket
 import threading
 import logging
+import urllib3.util.connection as urllib3_cn
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from datetime import datetime, date
+
+# Render containers lack outbound IPv6 routing; force IPv4 to avoid [Errno 101] Network is unreachable
+urllib3_cn.allowed_gai_family = lambda: socket.AF_INET
 
 from backend.sbi_service import (
     get_db_connection,
