@@ -2,6 +2,7 @@ import json
 import os
 import threading
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from datetime import datetime, date
@@ -75,6 +76,7 @@ HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", 8000))
 FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 _scrape_lock = threading.Lock()
+_db_write_lock = threading.Lock()
 
 
 def _refresh_if_stale_async():
@@ -93,104 +95,42 @@ def _refresh_if_stale_async():
 
 
 def scrape_and_save_all():
-    """Scrapes and saves rates for all supported institutions (SBI, BOB, UBI, PNB, INDB, HDFC, ICICI, KOTAK, INDUSIND, IDBI)."""
-    sbi_count = 0
-    bob_count = 0
-    ubi_count = 0
-    pnb_count = 0
-    ib_count = 0
-    hdfc_count = 0
-    icici_count = 0
-    kotak_count = 0
-    indusind_count = 0
-    idbi_count = 0
-    try:
-        sbi_rates = scrape_sbi()
-        save_sbi_rates(sbi_rates)
-        sbi_count = len(sbi_rates)
-    except Exception as e:
-        logger.error("SBI scrape failed: %s", e)
+    """Scrapes and saves rates for all supported institutions concurrently."""
+    tasks = [
+        ("SBI", scrape_sbi, save_sbi_rates),
+        ("BOB", scrape_bob, save_bob_rates),
+        ("UBI", scrape_ubi, save_ubi_rates),
+        ("PNB", scrape_pnb, save_pnb_rates),
+        ("INDB", scrape_ib, save_ib_rates),
+        ("HDFC", scrape_hdfc, save_hdfc_rates),
+        ("ICICI", scrape_icici, save_icici_rates),
+        ("KOTAK", scrape_kotak, save_kotak_rates),
+        ("INDUSIND", scrape_indusind, save_indusind_rates),
+        ("IDBI", scrape_idbi, save_idbi_rates),
+        ("YES", scrape_yes, save_yes_rates),
+        ("IDFC", scrape_idfc, save_idfc_rates),
+    ]
+    counts = {name: 0 for name, _, _ in tasks}
 
-    try:
-        bob_rates = scrape_bob()
-        save_bob_rates(bob_rates)
-        bob_count = len(bob_rates)
-    except Exception as e:
-        logger.error("BoB scrape failed: %s", e)
+    def _run_one(name, scrape_fn, save_fn):
+        rates = scrape_fn()
+        with _db_write_lock:
+            save_fn(rates)
+        return len(rates)
 
-    try:
-        ubi_rates = scrape_ubi()
-        save_ubi_rates(ubi_rates)
-        ubi_count = len(ubi_rates)
-    except Exception as e:
-        logger.error("UBI scrape failed: %s", e)
+    with ThreadPoolExecutor(max_workers=len(tasks)) as executor:
+        future_map = {
+            executor.submit(_run_one, name, s_fn, sv_fn): name
+            for name, s_fn, sv_fn in tasks
+        }
+        for future in as_completed(future_map):
+            name = future_map[future]
+            try:
+                counts[name] = future.result()
+            except Exception as e:
+                logger.error("%s scrape failed: %s", name, e)
 
-    try:
-        pnb_rates = scrape_pnb()
-        save_pnb_rates(pnb_rates)
-        pnb_count = len(pnb_rates)
-    except Exception as e:
-        logger.error("PNB scrape failed: %s", e)
-
-    try:
-        ib_rates = scrape_ib()
-        save_ib_rates(ib_rates)
-        ib_count = len(ib_rates)
-    except Exception as e:
-        logger.error("Indian Bank scrape failed: %s", e)
-
-    try:
-        hdfc_rates = scrape_hdfc()
-        save_hdfc_rates(hdfc_rates)
-        hdfc_count = len(hdfc_rates)
-    except Exception as e:
-        logger.error("HDFC Bank scrape failed: %s", e)
-
-    try:
-        icici_rates = scrape_icici()
-        save_icici_rates(icici_rates)
-        icici_count = len(icici_rates)
-    except Exception as e:
-        logger.error("ICICI Bank scrape failed: %s", e)
-
-    try:
-        kotak_rates = scrape_kotak()
-        save_kotak_rates(kotak_rates)
-        kotak_count = len(kotak_rates)
-    except Exception as e:
-        logger.error("Kotak Bank scrape failed: %s", e)
-
-    try:
-        indusind_rates = scrape_indusind()
-        save_indusind_rates(indusind_rates)
-        indusind_count = len(indusind_rates)
-    except Exception as e:
-        logger.error("IndusInd Bank scrape failed: %s", e)
-
-    try:
-        idbi_rates = scrape_idbi()
-        save_idbi_rates(idbi_rates)
-        idbi_count = len(idbi_rates)
-    except Exception as e:
-        logger.error("IDBI Bank scrape failed: %s", e)
-
-    yes_count = 0
-    try:
-        yes_rates = scrape_yes()
-        save_yes_rates(yes_rates)
-        yes_count = len(yes_rates)
-    except Exception as e:
-        logger.error("Yes Bank scrape failed: %s", e)
-
-    idfc_count = 0
-    try:
-        idfc_rates = scrape_idfc()
-        save_idfc_rates(idfc_rates)
-        idfc_count = len(idfc_rates)
-    except Exception as e:
-        logger.error("IDFC FIRST Bank scrape failed: %s", e)
-
-    return sbi_count, bob_count, ubi_count, pnb_count, ib_count, hdfc_count, icici_count, kotak_count, indusind_count, idbi_count, yes_count, idfc_count
+    return tuple(counts[name] for name, _, _ in tasks)
 
 
 class FDRateServer(SimpleHTTPRequestHandler):
@@ -386,8 +326,8 @@ def main():
     conn.close()
 
     if count == 0 or not max_date or max_date < date.today().isoformat():
-        logger.info("DB empty or stale (latest=%s). Scraping all banks immediately...", max_date)
-        scrape_and_save_all()
+        logger.info("DB empty or stale (latest=%s). Starting background parallel scrape...", max_date)
+        _refresh_if_stale_async()
 
     t = threading.Thread(target=run_scheduler, daemon=True)
     t.start()

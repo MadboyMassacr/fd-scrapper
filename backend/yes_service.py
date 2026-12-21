@@ -58,17 +58,14 @@ def _fetch_yes_pdf(filename: str) -> bytes:
     }
     meta_url = f'{YES_CONTENT_API}/items?q=(name eq "{filename}")'
     file_id = None
-    for attempt in range(2):
-        try:
-            meta_resp = requests.get(meta_url, headers=api_headers, timeout=20)
-            meta_resp.raise_for_status()
-            items = meta_resp.json().get("items", [])
-            if items:
-                file_id = items[0]["id"]
-                break
-        except Exception as e:
-            logger.warning("Yes Bank metadata fetch attempt %d failed for %s: %s", attempt + 1, filename, e)
-            time.sleep(1.0)
+    try:
+        meta_resp = requests.get(meta_url, headers=api_headers, timeout=8)
+        meta_resp.raise_for_status()
+        items = meta_resp.json().get("items", [])
+        if items:
+            file_id = items[0]["id"]
+    except Exception as e:
+        logger.warning("Yes Bank metadata fetch failed for %s: %s", filename, e)
 
     if not file_id:
         file_id = YES_FALLBACK_IDS.get(filename)
