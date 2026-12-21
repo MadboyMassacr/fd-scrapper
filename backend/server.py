@@ -112,7 +112,6 @@ def scrape_and_save_all():
         ("KOTAK", scrape_kotak, save_kotak_rates),
         ("INDUSIND", scrape_indusind, save_indusind_rates),
         ("IDBI", scrape_idbi, save_idbi_rates),
-        ("YES", scrape_yes, save_yes_rates),
         ("IDFC", scrape_idfc, save_idfc_rates),
     ]
     counts = {name: 0 for name, _, _ in tasks}
@@ -284,12 +283,12 @@ class FDRateServer(SimpleHTTPRequestHandler):
         if parsed.path == "/api/scrape/trigger":
             logger.info("Manual scrape triggered via API for all banks")
             try:
-                sbi_c, bob_c, ubi_c, pnb_c, ib_c, hdfc_c, icici_c, kotak_c, indusind_c, idbi_c, yes_c, idfc_c = scrape_and_save_all()
+                sbi_c, bob_c, ubi_c, pnb_c, ib_c, hdfc_c, icici_c, kotak_c, indusind_c, idbi_c, idfc_c = scrape_and_save_all()
                 self._send_json({
                     "status": "success",
-                    "message": f"Successfully scraped {sbi_c} SBI, {bob_c} BoB, {ubi_c} UBI, {pnb_c} PNB, {ib_c} Indian Bank, {hdfc_c} HDFC, {icici_c} ICICI, {kotak_c} Kotak, {indusind_c} IndusInd, {idbi_c} IDBI, {yes_c} Yes Bank, and {idfc_c} IDFC FIRST rates",
+                    "message": f"Successfully scraped {sbi_c} SBI, {bob_c} BoB, {ubi_c} UBI, {pnb_c} PNB, {ib_c} Indian Bank, {hdfc_c} HDFC, {icici_c} ICICI, {kotak_c} Kotak, {indusind_c} IndusInd, {idbi_c} IDBI, and {idfc_c} IDFC FIRST rates",
                     "scraped_at": datetime.now().isoformat(),
-                    "total_count": sbi_c + bob_c + ubi_c + pnb_c + ib_c + hdfc_c + icici_c + kotak_c + indusind_c + idbi_c + yes_c + idfc_c
+                    "total_count": sbi_c + bob_c + ubi_c + pnb_c + ib_c + hdfc_c + icici_c + kotak_c + indusind_c + idbi_c + idfc_c
                 })
             except Exception as e:
                 logger.error("Scraping failed: %s", str(e))
